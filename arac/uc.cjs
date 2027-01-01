@@ -9,7 +9,7 @@ const D=process.env.D,S=http.createServer((q,r)=>{const f=path.join(D,q.url.spli
  const h=await tel('ogretmen.html');let o1,o2;
  await adim('yanlış şifre',async()=>{await h.fill('#h-e','h@x.com');await h.fill('#h-s','yanlis123');await h.B('Giriş yap');await h.var('yanlış')});
  await adim('hoca girer',async()=>{await h.fill('#h-s','deneme12345');await h.B('Giriş yap');await h.var('9-A');});
- await adim('liste',async()=>{await h.B('Öğrenciler');await h.fill('#l-m','1\t123\tAHMET CAN YILMAZ\tErkek\n2 124 Ayşe İnce Kız\n125 - Kızılay Irmak\nbaşlık satırı');await h.B('Listeyi kontrol');await h.screenshot({path:'l.png'});await h.B('Doğru, kaydet');await h.var('9-A kayıtlı: 3');console.log((await h.locator('.sat b').allTextContents()).join(' | '))});
+ await adim('liste',async()=>{await h.B('Öğrenciler');await h.fill('#l-m','1\t123\tAHMET CAN YILMAZ\tErkek\n2 124 Ayşe İnce Kız\n125 - Kızılay Irmak\nbaşlık satırı');await h.B('Devam et');await h.screenshot({path:'l.png'});await h.B('Doğru, kaydet');await h.var('9-A kayıtlı: 3');console.log((await h.locator('.sat b').allTextContents()).join(' | '))});
  await adim('öğrenci yok',async()=>{o1=await tel('index.html');await o1.fill('#g-no','999');await o1.B('Numaramı bul');await o1.var('numara yok')});
  await adim('öğrenci bağlanır',async()=>{await o1.fill('#g-no','123');await o1.B('Numaramı bul');await o1.var('A.C.Y. sen misin');await o1.screenshot({path:'g.png'});await o1.B('Evet, benim');await o1.var('Haftanın')});
  await adim('ikinci telefon reddedilir',async()=>{o2=await tel('index.html');await o2.fill('#g-no','123');await o2.B('Numaramı bul');await o2.var('başka bir telefonda')});

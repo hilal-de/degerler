@@ -51,7 +51,17 @@ if (HOCA || KURULU || window.YEREL) V.basla(tazele, HOCA ? girisAl : null);
 // Uygulama arkada açık kalıp ertesi gün dönülürse yeni içerik için yenilenir
 const acilis = Date.now();
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; const gun = new Date().toDateString() !== new Date(acilis).toDateString(), ana = HOCA || ['ana', 'orman', 'icerik'].includes(O.ekran); if ((gun || (ana && Date.now() - acilis > 36e5)) && !yaziyor() && !(O.test && !O.test.bitti) && !(HOCA && (L.m || L.l || L.bek))) location.reload(); else if (HOCA && V.durum().uid) girisAl(); });
-if ('serviceWorker' in navigator && !window.YEREL) navigator.serviceWorker.register('sw.js');
+const mesgul = () => yaziyor() || (O.test && !O.test.bitti) || O.sec !== null || O.giris.bag || (HOCA && (L.m || L.l || L.bek || H.emin));
+if ('serviceWorker' in navigator && !window.YEREL) {
+  const vardi = !!navigator.serviceWorker.controller; let yeni = false, kayit = null;
+  const yenile = () => { if (yeni && !mesgul()) location.reload(); };
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(k => { kayit = k; }, () => {});
+  // Yeni sürüm gelince, yarım iş yoksa sayfa kendini yeniler
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (vardi) { yeni = true; yenile(); } });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) { yenile(); kayit?.update().catch(() => {}); } });
+}
 ciz();
 // Sıradaki ağaç resimleri internet varken indirilir
 if (!HOCA) setTimeout(() => { if (!V.ben()) return; const n = AGACLI.filter(c => bit(c)).length; for (let i = n; i <= Math.min(12, n + 4); i++) for (const h of [agacResim(agacNo(i, TOPLAM), ''), ormanResim(i)]) { const m = h.match(/resim[^"]+/); if (m) new Image().src = m[0]; } }, 4000);
+// İzin verilmişse abonelik tazelenir (telefon adresi değiştirebilir)
+if (!HOCA) setTimeout(() => { if (V.ben() && B.var && Notification.permission === 'granted') aboneOl().catch(() => { B.hata = true; tazele(); }); }, 2500);

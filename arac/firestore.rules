@@ -4,6 +4,7 @@ service cloud.firestore {
     function yol(k, id) { return /databases/$(db)/documents/$(k)/$(id); }
     function giris() { return request.auth != null; }
     function hoca() { return giris() && request.auth.uid == '2sSZ9raTmJdheVPSlzJ7UAobsXW2'; }
+    function gonderen() { return giris() && request.auth.uid == 'G1BFkNK9c6TdwdtM2BgZstaMclI2'; }
     function sahibi(o) { return giris() && exists(yol('telefon', o)) && get(yol('telefon', o)).data.uid == request.auth.uid; }
 
     match /ogrenci/{o} {
@@ -23,19 +24,20 @@ service cloud.firestore {
     match /cihaz/{u} {
       allow read, delete: if hoca();
       allow get: if giris() && request.auth.uid == u;
+      allow delete: if giris() && request.auth.uid == u && !sahibi(resource.data.o);
       allow create: if giris() && request.auth.uid == u
         && request.resource.data.keys().hasOnly(['o'])
         && getAfter(yol('telefon', request.resource.data.o)).data.uid == u;
     }
     function tekEk(y, n) {
       return n.keys().hasOnly(['y', 'son'])
-        && n.son is string && n.son.size() < 12
+        && n.son is string && n.son.matches('[a-z][0-9]{1,3}') && n.y.size() <= 300
         && n.y.diff(y).affectedKeys().hasOnly([n.son])
         && n.y.diff(y).addedKeys().hasOnly([n.son])
         && n.y.diff(y).addedKeys().size() == 1
         && n.y[n.son].keys().hasOnly(['t', 'p'])
         && n.y[n.son].t == request.time
-        && (!('p' in n.y[n.son]) || (n.y[n.son].p is int && n.y[n.son].p >= 0 && n.y[n.son].p <= 20));
+        && (!('p' in n.y[n.son]) || (n.y[n.son].p is int && n.y[n.son].p >= 0 && n.y[n.son].p <= 5));
     }
     match /ilerleme/{o} {
       allow read, write: if hoca();
@@ -48,16 +50,19 @@ service cloud.firestore {
       allow get: if sahibi(o);
       allow create, update: if sahibi(o)
         && request.resource.data.keys().hasOnly(['e'])
-        && request.resource.data.e is list && request.resource.data.e.size() < 50;
+        && request.resource.data.e is list && request.resource.data.e.size() < 50
+        && request.resource.data.e.join(',').size() < 600;
     }
     match /bildirim/{u} {
-      allow read, delete: if hoca();
+      allow read, delete: if hoca() || gonderen();
       allow get, delete: if giris() && request.auth.uid == u;
       allow create, update: if giris() && request.auth.uid == u
+        && exists(yol('cihaz', u))
         && request.resource.data.keys().hasOnly(['j', 't'])
-        && request.resource.data.j is string && request.resource.data.j.size() < 500
+        && request.resource.data.j is string && request.resource.data.j.size() < 1000
         && request.resource.data.t == request.time;
     }
+    match /gonderilen/{x} { allow read, write: if gonderen(); }
     match /hoca/{x} { allow read, write: if hoca(); }
   }
 }

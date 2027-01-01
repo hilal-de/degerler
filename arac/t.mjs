@@ -27,8 +27,19 @@ await t('başkasınınkini okuyamaz',NO(getDoc(doc(B,'ilerleme','9-A-107'))));
 await t('başkası yerine yapamaz',NO(setDoc(doc(B,'ilerleme','9-A-107'),{y:{p1:{t:ST()}},son:'p1'},{merge:true})));
 await t('kendi kaydı',OK(getDoc(doc(A,'ilerleme','9-A-107'))));
 await t('istek',OK(setDoc(doc(A,'istek','9-A-107'),{e:['e1']})));
+const G=e.authenticatedContext('G1BFkNK9c6TdwdtM2BgZstaMclI2').firestore();
 await t('bildirim',OK(setDoc(doc(A,'bildirim','aaa'),{j:'x',t:ST()})));
+await t('numarasız bildirim olmaz',NO(setDoc(doc(B,'bildirim','bbb'),{j:'x',t:ST()})));
 await t('başkasının bildirimi',NO(getDoc(doc(B,'bildirim','aaa'))));
+await t('gönderen listeler',OK(getDocs(collection(G,'bildirim'))));
+await t('gönderen işaretler',OK(setDoc(doc(G,'gonderilen','h1'),{t:ST()})));
+for(const k of ['ogrenci','ilerleme','telefon','hoca'])await t('gönderen göremez '+k,NO(getDocs(collection(G,k))));
+await t('gönderen işi yazamaz',NO(setDoc(doc(G,'ilerleme','9-A-107'),{y:{}})));
+await t('öğrenci gonderilen yazamaz',NO(setDoc(doc(A,'gonderilen','h2'),{t:ST()})));
+await t('büyük puan',NO(updateDoc(doc(A,'ilerleme','9-A-107'),{'y.t4':{t:ST(),p:6},son:'t4'})));
+await t('uydurma ad',NO(setDoc(doc(A,'ilerleme','9-A-107'),{y:{zzz:{t:ST()}},son:'zzz'},{merge:true})));
+await t('bağlı telefon kendini silemez',NO(deleteDoc(doc(A,'cihaz','aaa'))));
+await t('dev istek',NO(setDoc(doc(A,'istek','9-A-107'),{e:['x'.repeat(900)]})));
 await t('hoca hepsini görür',OK(getDocs(collection(H,'ilerleme'))));
 await t('öğrenci hepsini göremez',NO(getDocs(collection(A,'ilerleme'))));
 await t('hoca elle işaretler',OK(updateDoc(doc(H,'ilerleme','9-A-107'),{'y.p1':{t:ST(),e:true}})));
@@ -36,4 +47,4 @@ await t('elle sonrası öğrenci yapar',OK(setDoc(doc(A,'ilerleme','9-A-107'),{y
 const b=writeBatch(H);b.delete(doc(H,'telefon','9-A-107'));b.delete(doc(H,'cihaz','aaa'));await t('sıfırlar',OK(b.commit()));
 await t('yeni telefon bağlanır',OK(bag(B,'bbb','9-A-107')));await t('eski telefon yazamaz',NO(setDoc(doc(A,'ilerleme','9-A-107'),{y:{p9:{t:ST()}},son:'p9'},{merge:true})));await t('yeni telefon kaydı görür',OK(getDoc(doc(B,'ilerleme','9-A-107'))));
 await t('hoca notu',NO(getDoc(doc(A,'hoca','x'))));
-console.log('gecen',n);await e.cleanup();process.exit()
+await t('yarım bağ çözülür',OK((async()=>{await deleteDoc(doc(H,'telefon','9-A-107'));await deleteDoc(doc(B,'cihaz','bbb'))})()));console.log('gecen',n);await e.cleanup();process.exit()

@@ -33,8 +33,13 @@ const V = (() => {
     const eski = ls('ben');
     if (eski && !yeniden) { ben = eski; izle(); hazir = true; degisti(); }
     try {
-      const c = await F.getDocFromServer(yer('cihaz', uid));
-      if (!c.exists()) { if (ben) haber('Öğretmenin telefonunu sıfırladı'); ben = null; il = {}; ls('ben', null); birak(); }
+      let c = await F.getDocFromServer(yer('cihaz', uid));
+      // Bağı yarım kalmış telefon kendini serbest bırakır
+      if (c.exists() && yeniden) {
+        const bagli = await F.getDocFromServer(yer('telefon', c.data().o)).then(t => t.exists(), e => { if (e.code === 'permission-denied') return false; throw e; });
+        if (!bagli) { await F.deleteDoc(yer('cihaz', uid)); c = await F.getDocFromServer(yer('cihaz', uid)); }
+      }
+      if (!c.exists()) { if (ben) haber('Öğretmenin telefonunu sıfırladı'); ben = null; il = {}; ls('ben', null); ls('abone', null); birak(); }
       else if (!ben || ben.id !== c.data().o) { const o = await F.getDocFromServer(yer('ogrenci', c.data().o)); if (o.exists()) { ben = ogrNesne(o.id, o.data().ad); ls('ben', ben); izle(); } }
     } catch { if (!ben) hata = 'baglanti'; }
     hazir = true; degisti();
@@ -79,6 +84,8 @@ const V = (() => {
       F.setDoc(d, { y: { [cid]: y }, son: cid }, { merge: true }).catch(e => e.code === 'permission-denied' ? kimim(true) : sorun());
     },
     ben: () => ben,
+    // Bildirim aboneliği: yalnızca tarayıcının verdiği adres saklanır
+    abone: async j => { const k = uid + j; if (ls('abone') === k) return; await F.setDoc(yer('bildirim', uid), { j, t: ST() }); ls('abone', k); },
     bekliyor: () => bekler && !navigator.onLine,
     bul: async (s, n) => {
       const id = s + '-' + n, o = await F.getDocFromServer(yer('ogrenci', id));
@@ -88,7 +95,7 @@ const V = (() => {
     },
     bagla: async o => {
       const b = F.writeBatch(db); b.set(yer('telefon', o.id), { uid, t: ST() }); b.set(yer('cihaz', uid), { o: o.id }); await b.commit();
-      ben = o; ls('ben', o); izle();
+      ben = o; ls('ben', o); ls('abone', null); izle();
     },
     bagli: id => !!tel[id],
     sifirla: id => { const b = F.writeBatch(db); b.delete(yer('telefon', id)); if (tel[id]) { b.delete(yer('cihaz', tel[id])); b.delete(yer('bildirim', tel[id])); } b.commit().catch(sorun); },

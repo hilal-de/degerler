@@ -74,3 +74,19 @@ const raporTam = HE.rapor;
 HE.rapor = () => ICERIK.length ? raporTam() : ogrUst('Ocak raporu', 'Henüz içerik açılmadı') + `<div class="ic"><div class="k yes"><h2>Rapor 4 Ocak’ta başlayacak</h2><p>İlk içerik açılınca sınıf sınıf tamamlama oranları burada görünür. ${ROSTER.length} öğrenci kayıtlı.</p></div></div>`;
 HA.yenile = OA.yenile;
 HA.lsifir = v => { if (L.sif !== v) { L.sif = v; L.cik = null; return 'kal'; } L.sif = null; V.sifirla(v); haber('Telefon sıfırlandı'); return 'kal'; };
+
+// Bildirim: öğrenci bir kez izin verir, yeni içerik gelince telefonuna haber düşer
+const ACIK_ANAHTAR = 'BP9qOydBjoHJQ8UJwahT38fzjb4sZaWcNM-kNGxsmmeamG5hk8-1Au1ZJQxHNKhvb-780oO2HAkfp9HcAVBuJ9I';
+const B = { var: 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator, bek: false, hata: false };
+const aboneOl = async () => {
+  const k = await navigator.serviceWorker.ready, a = await k.pushManager.getSubscription() || await k.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: ACIK_ANAHTAR });
+  await V.abone(JSON.stringify(a)); B.hata = false;
+};
+const bildirimKart = () => !B.var ? '' : Notification.permission === 'default' || B.hata ? `<div class="k mavi"><h2>Bildirimleri aç</h2><p>Yeni içerik ve duyuru gelince telefonuna haber gelsin.</p><button class="b" data-a="bildirim">${B.bek ? 'Açılıyor…' : 'Bildirimleri aç'}</button></div>`
+  : Notification.permission === 'denied' ? '<p class="kuc">Bildirimler kapalı. Telefonunun ayarlarından Değerler için açabilirsin.</p>' : '';
+OA.bildirim = () => {
+  if (B.bek) return 'yok'; B.bek = true;
+  Notification.requestPermission().then(async i => { if (i === 'granted') { await aboneOl(); haber('Bildirimler açıldı'); } else haber('Bildirimler açılmadı'); }).catch(() => { B.hata = true; haber('Açılamadı, internetini kontrol edip yeniden dene'); }).finally(() => { B.bek = false; ciz(true); });
+  return 'kal';
+};
+OE.baslamadi = (f => () => f().replace(/<\/div>$/, bildirimKart() + '</div>'))(OE.baslamadi);

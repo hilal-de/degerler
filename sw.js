@@ -1,5 +1,5 @@
 // Her sürümün dosyaları birlikte saklanır; internet yoksa ya da yavaşsa son sürüm açılır
-const S = '489432cf8f', K = 'degerler-' + S, KABUK = ["index.html","ogretmen.html","baglanti.js?v=489432cf8f","icerik.js?v=489432cf8f","firebase.js?v=489432cf8f","veri.js?v=489432cf8f","cizim.js?v=489432cf8f","ogrenci.js?v=489432cf8f","ogretmen.js?v=489432cf8f","ek.js?v=489432cf8f","uygulama.js?v=489432cf8f","stil.css?v=489432cf8f","resim/agac0-3.webp","resim/orman0-3.webp"];
+const S = '5440db7859', K = 'degerler-' + S, KABUK = ["index.html","ogretmen.html","baglanti.js?v=5440db7859","icerik.js?v=5440db7859","firebase.js?v=5440db7859","veri.js?v=5440db7859","cizim.js?v=5440db7859","ogrenci.js?v=5440db7859","ogretmen.js?v=5440db7859","ek.js?v=5440db7859","uygulama.js?v=5440db7859","stil.css?v=5440db7859","resim/agac0-3.webp","resim/orman0-3.webp"];
 self.addEventListener('install', e => e.waitUntil(caches.open(K).then(c => c.addAll(KABUK.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('degerler-') && k !== K && k !== 'degerler-resim').map(k => caches.delete(k)))).then(() => self.clients.claim())));
 const sayfa = async r => {
@@ -16,4 +16,12 @@ self.addEventListener('fetch', e => {
   if (e.request.mode === 'navigate') e.respondWith(sayfa(e.request));
   else if (/\.(webp|png)$/.test(u.pathname)) e.respondWith(dosya(e.request, 'degerler-resim'));
   else if (u.searchParams.has('v')) e.respondWith(dosya(e.request, K));
+});
+self.addEventListener('push', e => {
+  let b = {}; try { b = e.data.json(); } catch {}
+  e.waitUntil(self.registration.showNotification(b.baslik || 'GCAMTAL DEĞERLER', { body: b.metin || 'Yeni içerik geldi', icon: 'simge-192.png', badge: 'simge-192.png', tag: b.id || 'degerler', lang: 'tr' }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(l => { const p = l.find(x => !x.url.includes('ogretmen')); return p ? p.navigate('index.html').then(x => x?.focus()).catch(() => p.focus()) : self.clients.openWindow('index.html'); }));
 });
