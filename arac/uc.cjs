@@ -1,0 +1,25 @@
+const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path');
+const D=process.env.D,S=http.createServer((q,r)=>{const f=path.join(D,q.url.split(/[?#]/)[0]);if(!fs.existsSync(f)){r.writeHead(404);return r.end()}r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp'}[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r)}).listen(8123);
+(async()=>{
+ const A='http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/gcamtal-degerler/accounts';
+ console.log('hoca',(await fetch(A,{method:'POST',headers:{authorization:'Bearer owner','content-type':'application/json'},body:JSON.stringify({localId:'2sSZ9raTmJdheVPSlzJ7UAobsXW2',email:'h@x.com',password:'deneme12345'})})).status);
+ const b=await chromium.launch(),err=[];
+ const tel=async(u,yerel=true)=>{const c=await b.newContext({viewport:{width:390,height:780}});await c.route(/googleapis.com\/css2|gstatic/,r=>r.abort());await c.addInitScript(y=>{if(y)window.YEREL=1;window.ONIZLEME=1},yerel);const p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>err.push(e.message));await p.goto('http://127.0.0.1:8123/'+u);p.B=x=>p.locator('#app button',{hasText:x}).first().click();p.var=x=>p.locator('#app').getByText(x).first().waitFor();return p};
+ const adim=async(n,f)=>{try{await f();console.log('ok',n)}catch(e){console.log('HATA',n,e.message.split('\n')[0])}};
+ const h=await tel('ogretmen.html');let o1,o2;
+ await adim('yanlış şifre',async()=>{await h.fill('#h-e','h@x.com');await h.fill('#h-s','yanlis123');await h.B('Giriş yap');await h.var('yanlış')});
+ await adim('hoca girer',async()=>{await h.fill('#h-s','deneme12345');await h.B('Giriş yap');await h.var('9-A');});
+ await adim('liste',async()=>{await h.B('Öğrenciler');await h.fill('#l-m','1\t123\tAHMET CAN YILMAZ\tErkek\n2 124 Ayşe İnce Kız\n125 - Kızılay Irmak\nbaşlık satırı');await h.B('Listeyi kontrol');await h.screenshot({path:'l.png'});await h.B('Doğru, kaydet');await h.var('9-A kayıtlı: 3');console.log((await h.locator('.sat b').allTextContents()).join(' | '))});
+ await adim('öğrenci yok',async()=>{o1=await tel('index.html');await o1.fill('#g-no','999');await o1.B('Numaramı bul');await o1.var('numara yok')});
+ await adim('öğrenci bağlanır',async()=>{await o1.fill('#g-no','123');await o1.B('Numaramı bul');await o1.var('A.C.Y. sen misin');await o1.screenshot({path:'g.png'});await o1.B('Evet, benim');await o1.var('Haftanın')});
+ await adim('ikinci telefon reddedilir',async()=>{o2=await tel('index.html');await o2.fill('#g-no','123');await o2.B('Numaramı bul');await o2.var('başka bir telefonda')});
+ await adim('iki iş',async()=>{await o1.screenshot({path:'a.png'});await o1.B('Teste başla');for(let i=0;i<5;i++){await o1.locator('.sec').first().click();await o1.locator('button.b').last().click()}await o1.var('doğru');await o1.B('Pano');await o1.evaluate(()=>document.querySelector('.igne,.kagit,.kose').click());await o1.locator('.sec').nth(1).click();await o1.B('Cevapla');await o1.var('Cevapladın');await o1.B('Ormanım');await o1.var('2 ağacın var');await o1.waitForTimeout(800);await o1.screenshot({path:'o.png'})});
+ await adim('yenileyince kalır',async()=>{await o1.reload();await o1.var('Öğretmenine bildirildi')});
+ await adim('hoca görür',async()=>{await h.B('Sınıflar');await h.var('1 öğrenci iki işi de yaptı');await h.screenshot({path:'h.png'});await h.B('Kimler');await h.var('123')});
+ await adim('elle işaretle',async()=>{await h.B('123 · A.C.Y.');await h.B('Elle işaretle');await h.B('Geri al');await h.B('Elle işaretle');await h.var('Siz işaretlediniz')});
+ await adim('sıfırla',async()=>{await h.B('Telefonu sıfırla');await h.B('Emin misiniz');await h.var('Henüz telefon');await o1.reload();await o1.var('Numaramı bul');await o2.B('Numaramı bul');await o2.B('Evet, benim');await o2.B('Ormanım');await o2.var('3 ağacın var')});
+ await adim('rapor',async()=>{await h.B('Rapor');await h.var('tamamlama');await h.screenshot({path:'r.png'})});
+ await adim('çıkar',async()=>{await h.B('Öğrenciler');const r=h.locator('.sat',{hasText:'125'}).getByRole('button');await r.click();await r.click();await h.var('9-A kayıtlı: 2')});
+ await adim('kurulum ekranı',async()=>{const k=await tel('index.html',false);await k.var('Önce ana ekranına ekle');await k.screenshot({path:'k.png'})});
+ for(const [n,p] of [['hoca',h],['ogr',o2]])console.log(n,'taşma',await p.evaluate(()=>document.documentElement.scrollWidth-innerWidth));
+ console.log('sayfa hatası',err);await b.close();S.close();process.exit()})();

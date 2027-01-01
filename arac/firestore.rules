@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function yol(k, id) { return /databases/$(db)/documents/$(k)/$(id); }
+    function giris() { return request.auth != null; }
+    function hoca() { return giris() && request.auth.uid == '2sSZ9raTmJdheVPSlzJ7UAobsXW2'; }
+    function sahibi(o) { return giris() && exists(yol('telefon', o)) && get(yol('telefon', o)).data.uid == request.auth.uid; }
+
+    match /ogrenci/{o} {
+      allow get: if giris();
+      allow list, write: if hoca();
+    }
+    match /telefon/{o} {
+      allow read, delete: if hoca();
+      allow get: if giris() && (resource == null || resource.data.uid == request.auth.uid);
+      allow create: if giris()
+        && request.resource.data.keys().hasOnly(['uid', 't'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.t == request.time
+        && exists(yol('ogrenci', o))
+        && getAfter(yol('cihaz', request.auth.uid)).data.o == o;
+    }
+    match /cihaz/{u} {
+      allow read, delete: if hoca();
+      allow get: if giris() && request.auth.uid == u;
+      allow create: if giris() && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['o'])
+        && getAfter(yol('telefon', request.resource.data.o)).data.uid == u;
+    }
+    function tekEk(y, n) {
+      return n.keys().hasOnly(['y', 'son'])
+        && n.son is string && n.son.size() < 12
+        && n.y.diff(y).affectedKeys().hasOnly([n.son])
+        && n.y.diff(y).addedKeys().hasOnly([n.son])
+        && n.y.diff(y).addedKeys().size() == 1
+        && n.y[n.son].keys().hasOnly(['t', 'p'])
+        && n.y[n.son].t == request.time
+        && (!('p' in n.y[n.son]) || (n.y[n.son].p is int && n.y[n.son].p >= 0 && n.y[n.son].p <= 20));
+    }
+    match /ilerleme/{o} {
+      allow read, write: if hoca();
+      allow get: if sahibi(o);
+      allow create: if sahibi(o) && tekEk({}, request.resource.data);
+      allow update: if sahibi(o) && tekEk(resource.data.y, request.resource.data);
+    }
+    match /istek/{o} {
+      allow read, write: if hoca();
+      allow get: if sahibi(o);
+      allow create, update: if sahibi(o)
+        && request.resource.data.keys().hasOnly(['e'])
+        && request.resource.data.e is list && request.resource.data.e.size() < 50;
+    }
+    match /bildirim/{u} {
+      allow read, delete: if hoca();
+      allow get, delete: if giris() && request.auth.uid == u;
+      allow create, update: if giris() && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['j', 't'])
+        && request.resource.data.j is string && request.resource.data.j.size() < 500
+        && request.resource.data.t == request.time;
+    }
+    match /hoca/{x} { allow read, write: if hoca(); }
+  }
+}

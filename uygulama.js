@@ -1,0 +1,47 @@
+const $ = i => document.getElementById(i);
+let zaman;
+function haber(x) { $('haber').textContent = x; clearTimeout(zaman); zaman = setTimeout(() => $('haber').textContent = '', 2600); }
+const SEKME = HOCA ? [['sinif', 'Sınıflar', 'sinif'], ['etkinlik', 'Etkinlik', 'takvim'], ['rapor', 'Rapor', 'rapor'], ['ogrenciler', 'Öğrenciler', 'gorev']] : [['ana', 'Ana sayfa', 'ev'], ['pano', 'Pano', 'pano'], ['gorev', 'Görevler', 'gorev'], ['orman', 'Ormanım', 'orman'], ['icerik', 'İçerikler', 'kitap']];
+const UST = { metin: 'ana', test: 'ana', soru: 'pano', duyuru: 'pano', liste: 'sinif', ogr: 'sinif', yeni: 'sinif' };
+const ekranBul = () => {
+  const d = V.durum();
+  if (HOCA) return !d.hazir ? 'yukleniyor' : !d.uid ? 'hocagiris' : d.hata ? 'izinyok' : !ICERIK.length && H.ekran !== 'ogrenciler' ? 'baslamadi' : H.ekran;
+  if (!KURULU && !window.YEREL) return 'kur';
+  return !d.hazir ? 'yukleniyor' : V.ben() ? (ICERIK.length ? O.ekran : 'baslamadi') : d.hata ? 'baglanti' : 'giris';
+};
+let son = '';
+function ciz(kal) {
+  const e = ekranBul(), y = $('ana').scrollTop, c = ICERIK.find(x => x.id === O.id);
+  $('ana').innerHTML = HOCA ? HE[e]() : OE[e](c);
+  $('ana').scrollTop = kal && e === son ? y : 0; son = e;
+  const gizle = ['kur', 'yukleniyor', 'giris', 'baglanti', 'hocagiris', 'izinyok'].includes(e) || (!HOCA && e === 'baslamadi');
+  $('sekme').style.display = gizle ? 'none' : '';
+  $('sekme').innerHTML = gizle ? '' : SEKME.map(([k, t, i]) => `<button data-${HOCA ? 'h' : 'a'}="git" data-v="${k}" ${k === (UST[e] || (e === 'baslamadi' ? 'sinif' : e)) ? 'aria-current="page"' : ''}>${ikon(i)}<span>${t}</span></button>`).join('');
+}
+$('app').addEventListener('click', e => {
+  const b = e.target.closest('[data-a],[data-h]'); if (!b) return;
+  const r = b.dataset.a ? OA[b.dataset.a](b.dataset.v) : HA[b.dataset.h](b.dataset.v);
+  if (r !== 'yok') ciz(r === 'kal');
+});
+$('app').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'h-c') { H.c = t.value; ciz(true); }
+  if (t.id === 'p-hafta') { O.id = t.value; ciz(); }
+  if (t.id === 'g-sinif') { O.giris.s = t.value; O.giris.r = null; ciz(true); }
+  if (t.id === 'l-s') { L.m = $('l-m')?.value || ''; L.s = t.value; L.l = null; ciz(true); }
+});
+$('app').addEventListener('input', e => { if (e.target.id === 'g-no') { O.giris.n = e.target.value; if (O.giris.r) { const p = e.target.selectionStart; O.giris.r = null; ciz(true); $('g-no').focus(); $('g-no').setSelectionRange(p, p); } } });
+$('app').addEventListener('submit', e => {
+  e.preventDefault(); if (HG.bek) return;
+  const s = $('h-s').value; HG.e = $('h-e').value; HG.bek = true; HG.y = ''; ciz(true);
+  V.hocaGir(HG.e, s).catch(x => { HG.y = x.code === 'auth/network-request-failed' ? 'İnternet bağlantısını kontrol edin.' : x.code === 'auth/too-many-requests' ? 'Çok fazla deneme yapıldı, biraz bekleyin.' : 'E-posta ya da şifre yanlış.'; }).finally(() => { HG.bek = false; ciz(true); });
+});
+// Yazı yazılırken gelen veri ekranı yenilemesin
+const yaziyor = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+if (HOCA) sonGiris = V.giris();
+V.basla(() => { if (yaziyor() && ekranBul() === son) return; ciz(true); });
+// Uygulama arkada açık kalıp ertesi gün dönülürse yeni içerik için yenilenir
+const acilis = Date.now();
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (Date.now() - acilis > 36e5 && !yaziyor()) location.reload(); else if (HOCA) { sonGiris = V.giris(); ciz(true); } });
+if ('serviceWorker' in navigator && !window.YEREL) navigator.serviceWorker.register('sw.js');
+ciz();
