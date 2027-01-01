@@ -3,11 +3,11 @@ const DURUM = { metin: 'Okudu', pano: 'İnceledi', soru: 'Yaptı', gorev: 'Yapt�
 const tar = t => new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(t);
 const icAd = c => c.tur === 'soru' ? 'Gizli soru: ' + c.ad : c.ad;
 // "İki iş birden": haftanın metni (ya da testi) ve gizli sorusu birlikte
-const ciftler = () => HAFTALAR.filter(w => ikiIs(w.id).length && V.acik({ hafta: w.id })).map(w => ({ id: 'iki-' + w.id, hafta: w.id, tur: 'iki', ad: ikiIs(w.id)[0].tur === 'test' ? 'Test + gizli soru' : 'Metin + gizli soru' }));
+const ciftler = () => HAFTALAR.filter(w => ikiIs(w.id).length && V.acik({ hafta: w.id })).map(w => ({ id: 'iki-' + w.id, hafta: w.id, tur: 'iki', ad: (x => x[0].toLocaleUpperCase('tr') + x.slice(1))(ikiIs(w.id).map(c => IS_AD[c.tur]).join(' + ')) }));
 const dAl = (o, c) => c.tur === 'iki' ? ikiAl(o, c.hafta) : V.al(o, c);
 const secC = () => { const a = [...ciftler(), ...acikIcerik()], z = ciftler(); return a.find(c => c.id === H.c) || z.find(c => c.hafta === V.buHafta().id) || z.at(-1); };
 const yuz = (a, b) => b ? Math.round(a / b * 100) : 0;
-const icSec = c => `<label>Hangi içerik?<select id="h-c">${[...ciftler().reverse(), ...acikIcerik()].map(x => `<option value="${x.id}" ${x === c ? 'selected' : ''}>${V.hafta(x).ad} · ${x.tur === 'iki' ? 'İki iş birden' : TURAD[x.tur] + ': ' + x.ad}</option>`).join('')}</select></label>`;
+const icSec = c => `<label>Hangi içerik?<select id="h-c">${[...ciftler().reverse(), ...acikIcerik()].map(x => `<option value="${x.id}" ${x === c ? 'selected' : ''}>${V.hafta(x).ad} · ${x.tur === 'iki' ? 'Haftanın işleri' : TURAD[x.tur] + ': ' + x.ad}</option>`).join('')}</select></label>`;
 const raporMetni = () => {
   const a = acikIcerik(), n = t => a.filter(c => c.tur === t).length, tt = [['metin', 'metin'], ['pano', 'pano'], ['soru', 'gizli soru'], ['gorev', 'görev'], ['test', 'test'], ['duyuru', 'duyuru']].filter(([k]) => n(k)).map(([k, x]) => n(k) + ' ' + x);
   const d = [...new Set(a.map(c => V.hafta(c).deger.toLocaleLowerCase('tr')))], y = a.length * ROSTER.length, e = ROSTER.reduce((s, o) => s + a.filter(c => V.al(o, c)).length, 0);
@@ -18,7 +18,7 @@ const yeniler = () => ROSTER.flatMap(o => ciftler().map(c => ({ o, c, k: dAl(o, 
 const HE = {
   sinif() {
     const c = secC(), yn = yeniler(), kisi = new Set(yn.map(x => x.o.id)).size;
-    return ogrUst('Sınıflar', `${V.hafta(c).ad} · ${V.hafta(c).deger}`) + `<div class="ic"><div class="k sari"><h2>${kisi ? kisi + ' öğrenci iki işi de yaptı' : 'Yeni yapan yok'}</h2><p>Son girişinizden beri (${tar(sonGiris)})</p>${kisi ? '<button class="b h" data-h="git" data-v="yeni">Kimler yaptı?</button>' : ''}</div>${icSec(c)}${SINIFLAR.map((s, i) => { const l = ROSTER.filter(o => o.sinif === s), y = l.filter(o => dAl(o, c)).length, d = s.split('-')[0]; return `${i && SINIFLAR[i - 1].split('-')[0] === d ? '' : `<h3 style="margin-top:6px">${d}. sınıflar</h3>`}<button class="k yes sinif" data-h="sinifac" data-v="${s}"><div><h1>${s}</h1><b><span class="ok">${y} yaptı</span> · <span class="yok">${l.length - y} yapmadı</span></b></div><div class="cub"><i style="width:${yuz(y, l.length)}%"></i></div></button>`; }).join('')}<p class="kuc">Bir sınıfa dokun, öğrencileri gör.</p></div>`;
+    return ogrUst('Sınıflar', `${V.hafta(c).ad} · ${V.hafta(c).deger}`) + `<div class="ic"><div class="k sari"><h2>${kisi ? kisi + ' öğrenci haftanın işlerini bitirdi' : 'Yeni yapan yok'}</h2><p>Son girişinizden beri (${tar(sonGiris)})</p>${kisi ? '<button class="b h" data-h="git" data-v="yeni">Kimler yaptı?</button>' : ''}</div>${icSec(c)}${SINIFLAR.map((s, i) => { const l = ROSTER.filter(o => o.sinif === s), y = l.filter(o => dAl(o, c)).length, d = s.split('-')[0]; return `${i && SINIFLAR[i - 1].split('-')[0] === d ? '' : `<h3 style="margin-top:6px">${d}. sınıflar</h3>`}<button class="k yes sinif" data-h="sinifac" data-v="${s}"><div><h1>${s}</h1><b><span class="ok">${y} yaptı</span> · <span class="yok">${l.length - y} yapmadı</span></b></div><div class="cub"><i style="width:${yuz(y, l.length)}%"></i></div></button>`; }).join('')}<p class="kuc">Bir sınıfa dokun, öğrencileri gör.</p></div>`;
   },
   yeni() {
     const yn = yeniler();
@@ -27,7 +27,7 @@ const HE = {
   liste() {
     const c = secC(), l = ROSTER.filter(o => o.sinif === H.s).map(o => [o, dAl(o, c)]), y = l.filter(x => !x[1]), g = l.filter(x => x[1]?.gec), e = l.filter(x => x[1] && !x[1].gec);
     const cip = (a, k) => `<div class="cip">${a.map(([o]) => `<button class="${k}" data-h="ogr" data-v="${o.id}">${o.no} · ${o.ad}</button>`).join('')}</div>`;
-    const ms = `${H.s} sınıfından ${y.length} kişi ${c.tur === 'iki' ? 'haftanın iki işini (' + c.ad.toLocaleLowerCase('tr') + ')' : '“' + (c.tur === 'soru' ? 'Panodaki gizli soru' : c.ad) + '” içeriğini'} henüz tamamlamadı. GCAMTAL DEĞERLER uygulamasından tamamlayabilirsiniz.`;
+    const ms = `${H.s} sınıfından ${y.length} kişi ${c.tur === 'iki' ? 'haftanın işlerini (' + c.ad.toLocaleLowerCase('tr') + ')' : '“' + (c.tur === 'soru' ? 'Panodaki gizli soru' : c.ad) + '” içeriğini'} henüz tamamlamadı. GCAMTAL DEĞERLER uygulamasından tamamlayabilirsiniz.`;
     return `<div class="ust"><button class="geri" data-h="git" data-v="sinif">‹ Sınıflar</button><h1>${H.s}</h1><p>${icAd(c)}</p></div><div class="ic">${icSec(c)}<h2 class="yok">Yapmayanlar: ${y.length}</h2>${y.length ? cip(y, 'y') + (H.mesaj ? `<label>Sınıf grubuna mesaj<textarea id="h-m" readonly>${esc(ms)}</textarea></label><button class="b h" data-h="kopya" data-v="h-m">Mesajı kopyala</button>` : '<button class="b bos" data-h="mesaj">Hatırlatma mesajı hazırla</button>') : l.length ? '<p>Bu içeriği herkes tamamladı.</p>' : '<p>Bu sınıfta kayıtlı öğrenci yok.</p>'}${g.length ? `<h2 class="gec">Geç yapanlar: ${g.length}</h2>${cip(g, 'l')}` : ''}<h2 class="ok">Yapanlar: ${e.length}</h2>${cip(e, 'e')}</div>`;
   },
   ogr() {

@@ -1,8 +1,9 @@
 const TURAD = { metin: 'Metin', pano: 'Pano', soru: 'Gizli soru', gorev: 'Görev', test: 'Test', duyuru: 'Duyuru' };
 const OK_AD = { metin: 'Okudum', pano: 'İnceledim', soru: 'Buldum', gorev: 'Yaptım', test: 'Bitirdim', duyuru: 'Gördüm' };
 const O = { ekran: 'ana', id: null, sec: null, test: null, giris: { s: '9-A', n: '' }, uyari: '' };
-// Haftanın iki işi: metin + gizli soru (metin olmayan haftada test + gizli soru). İkisi bitince öğretmene "yaptı" düşer.
-const ikiIs = h => { const l = ICERIK.filter(c => c.hafta === h), q = l.find(c => c.tur === 'soru'), m = l.find(c => c.tur === 'metin') || l.find(c => c.tur === 'test'); return q && m ? [m, q] : []; };
+// Haftanın işleri: metin (yoksa test) + gizli soru + o haftanın duyurusu. Hepsi bitince öğretmene "yaptı" düşer. Sonradan eklenen duyuruya ek: true yazılırsa işlere girmez.
+const ikiIs = h => { const l = ICERIK.filter(c => c.hafta === h), q = l.find(c => c.tur === 'soru'), m = l.find(c => c.tur === 'metin') || l.find(c => c.tur === 'test'), d = l.find(c => c.tur === 'duyuru' && !c.ek); return q && m ? [m, q, d].filter(Boolean) : []; };
+const IS_AD = { metin: 'metin', test: 'test', soru: 'gizli soru', duyuru: 'duyuru' };
 const ikiAl = (o, h) => { const k = ikiIs(h).map(c => V.al(o, c)); return k.length && k.every(Boolean) ? { t: Math.max(...k.map(x => x.t)), gec: k.some(x => x.gec), elle: k.some(x => x.elle) } : null; };
 // Duyuruyu görmek ağaç kazandırmaz; ağaç sayısı yalnızca bunlardan gelir
 const AGACLI = ICERIK.filter(c => c.tur !== 'duyuru');
@@ -14,13 +15,17 @@ const ogrUst = (b, p) => `<div class="ust"><h1>${b}</h1><p>${p}</p></div>`;
 const tik = b => `<svg aria-hidden="true" width="30" height="30" viewBox="0 0 30 30" style="flex:none"><circle cx="15" cy="15" r="13" fill="${b ? '#1f6b2e' : '#fff'}" stroke="${b ? '#1f6b2e' : '#8fb497'}" stroke-width="2.5"/>${b ? '<path d="M9 15.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>' : ''}</svg>`;
 function ikiKart(w) {
   const l = ikiIs(w.id); if (!l.length) return '';
-  const n = l.filter(c => bit(c)).length, ad = c => c.tur === 'soru' ? 'Gizli soruyu cevapla' : c.tur === 'test' ? 'Testi bitir' : 'Metni oku';
-  return `<div class="k iki-is ${n === 2 ? 'tamam' : ''}"><h2>${n === 2 ? V.bekliyor?.() ? 'İki iş de tamam' : 'Öğretmenine bildirildi' : 'Haftanın iki işi'}</h2>${l.map(c => `<div class="tik">${tik(bit(c))}<span>${ad(c)}</span><span class="gorunmez">${bit(c) ? 'tamam' : 'yapılmadı'}</span></div>`).join('')}<div class="tik son">${tik(n === 2)}<span>${n === 2 ? V.bekliyor?.() ? 'İnternet gelince öğretmenine bildirilecek' : 'Öğretmenin yaptığını görüyor' : 'İkisi bitince öğretmenine bildirilecek'}</span></div></div>`;
+  const n = l.filter(c => bit(c)).length, ad = c => c.tur === 'soru' ? 'Gizli soruyu cevapla' : c.tur === 'duyuru' ? 'Duyuruyu gör' : c.tur === 'test' ? 'Testi bitir' : 'Metni oku';
+  return `<div class="k iki-is ${n === l.length ? 'tamam' : ''}"><h2>${n === l.length ? V.bekliyor?.() ? 'Haftanın işleri tamam' : 'Öğretmenine bildirildi' : 'Haftanın işleri'}</h2>${l.map(c => `<div class="tik">${tik(bit(c))}<span>${ad(c)}</span><span class="gorunmez">${bit(c) ? 'tamam' : 'yapılmadı'}</span></div>`).join('')}<div class="tik son">${tik(n === l.length)}<span>${n === l.length ? V.bekliyor?.() ? 'İnternet gelince öğretmenine bildirilecek' : 'Öğretmenin yaptığını görüyor' : 'Hepsi bitince öğretmenine bildirilecek'}</span></div></div>`;
 }
-const bildir = id => { const c = ICERIK.find(x => x.id === id); if (c.tur === 'duyuru') return 'Duyuruyu gördün'; return ikiIs(c.hafta).some(x => x.id === id) && ikiAl(V.ben(), c.hafta) ? V.bekliyor?.() ? 'İki iş de tamam! İnternet gelince bildirilecek' : 'İki iş de tamam! Öğretmenine bildirildi' : 'Ağacın büyüdü, ormanına yeni bir ağaç dikildi'; };
+const bildir = id => { const c = ICERIK.find(x => x.id === id), is = ikiIs(c.hafta).some(x => x.id === id); if (is && ikiAl(V.ben(), c.hafta)) return V.bekliyor?.() ? 'Haftanın işleri tamam! İnternet gelince bildirilecek' : 'Haftanın işleri tamam! Öğretmenine bildirildi'; return c.tur === 'duyuru' ? 'Duyuruyu gördün' : 'Ağacın büyüdü, ormanına yeni bir ağaç dikildi'; };
 const yeniDuyuru = () => acikIcerik().filter(c => c.tur === 'duyuru' && !bit(c)).length;
 const panoSekme = e => { const n = yeniDuyuru(); return `<div class="psek">${[['pano', 'Haftanın panosu'], ['duyuru', 'Duyurular' + (n ? ` <i>${n}</i>` : '')]].map(([k, t]) => `<button data-a="git" data-v="${k}" ${k === e ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</div>`; };
-const duyuruKart = () => { const n = yeniDuyuru(), s = acikIcerik().filter(c => c.tur === 'duyuru' && !bit(c)).at(-1); return `<button class="k duyuru-kart" data-a="git" data-v="duyuru"><span class="et">Duyuru Panosu</span><h2>${s ? s.ad : ETKINLIK.length ? ETKINLIK[0].ad : 'Yeni duyuru yok'}</h2><span class="et">${n ? n + ' yeni duyuru, oku ›' : 'Duyurulara bak ›'}</span></button>`; };
+const duyuruKart = () => {
+  const n = yeniDuyuru(), s = acikIcerik().filter(c => c.tur === 'duyuru' && !bit(c)).at(-1);
+  if (s) return `<div class="k duyuru-kart"><span class="et">Duyuru</span><h2>${s.ad}</h2><p>${s.metin}</p><button class="b t" data-a="yap" data-v="${s.id}">Duyuruyu gördüm</button><button class="b bos" data-a="git" data-v="duyuru">Duyuru Panosu${n > 1 ? ` (${n} yeni)` : ''}</button></div>`;
+  return `<button class="k duyuru-kart" data-a="git" data-v="duyuru"><span class="et">Duyuru Panosu</span><h2>${ETKINLIK.length ? ETKINLIK[0].ad : 'Yeni duyuru yok'}</h2><span class="et">Duyurulara bak ›</span></button>`;
+};
 const OE = {
   giris() {
     const o = ROSTER.find(x => x.sinif === O.giris.s && x.no === O.giris.n.trim());
