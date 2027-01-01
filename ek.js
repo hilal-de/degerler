@@ -8,7 +8,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); kurIstem = e;
 OE.kur = () => bekle('Önce ana ekranına ekle', 'Uygulama ana ekrandan açılınca çalışır. Numaranı orada seçeceksin.', IOS
   ? `<div class="k sari"><h3>1. Bu sayfa Safari'de açık olsun</h3><h3>2. Paylaş düğmesine dokun</h3><p>Yukarı oklu kare. Görünmüyorsa önce üç noktaya dokun.</p><h3>3. “Ana Ekrana Ekle”yi seç</h3><h3>4. Ana ekrandaki Değerler simgesinden gir</h3></div>`
   : `<div class="k sari">${kurIstem ? '<button class="b" data-a="kur">Ana ekrana ekle</button>' : '<h3>1. Sağ üstteki üç noktaya dokun</h3><h3>2. “Ana ekrana ekle”yi seç</h3>'}<h3>Sonra ana ekrandaki Değerler simgesinden gir</h3></div>`);
-OA.kur = () => { kurIstem?.prompt(); kurIstem = null; return 'yok'; };
+OA.kur = () => { kurIstem?.prompt(); kurIstem = null; return 'kal'; };
 OE.yukleniyor = () => bekle('GCAMTAL DEĞERLER', 'Açılıyor…');
 OE.baglanti = () => bekle('Bağlantı kurulamadı', 'İnternetini kontrol edip yeniden dene.', '<button class="b" data-a="yenile">Yeniden dene</button>');
 OA.yenile = () => { location.reload(); return 'yok'; };
@@ -18,14 +18,17 @@ OE.giris = () => {
     : r?.yok ? '<div class="k pem"><h3>Bu sınıfta bu numara yok</h3><p>Sınıfını ve numaranı kontrol et.</p></div>'
     : r?.dolu ? '<div class="k pem"><h3>Bu numara başka bir telefonda açık</h3><p>Numaran buysa öğretmenine söyle, senin için sıfırlasın.</p></div>'
     : r?.o ? `<div class="k sari"><h2>${r.o.no} · ${esc(r.o.ad)} sen misin?</h2><p>Evet dersen bu telefon yalnızca senin için çalışır.</p><button class="b" data-a="bagla">Evet, benim</button></div>` : '';
-  return `<div class="yer">${agacResim(12, '')}</div><div class="ic"><h1>GCAMTAL DEĞERLER</h1><div class="iki"><label>Sınıfın<select id="g-sinif">${SINIFLAR.map(s => `<option ${s === g.s ? 'selected' : ''}>${s}</option>`).join('')}</select></label><label>Okul numaran<input id="g-no" inputmode="numeric" autocomplete="off" maxlength="6" value="${esc(g.n)}"></label></div>${r?.o ? '' : '<button class="b" data-a="bul">Numaramı bul</button>'}<div id="g-alt">${alt}</div></div>`;
+  return `<div class="yer">${agacResim(12, '')}</div><div class="ic"><h1>GCAMTAL DEĞERLER</h1><div class="iki"><label>Sınıfın<select id="g-sinif" ${g.bag ? "disabled" : ""}>${SINIFLAR.map(s => `<option ${s === g.s ? 'selected' : ''}>${s}</option>`).join('')}</select></label><label>Okul numaran<input id="g-no" inputmode="numeric" autocomplete="off" maxlength="6" value="${esc(g.n)}" ${g.bag ? "disabled" : ""}></label></div>${r?.o ? '' : '<button class="b" data-a="bul">Numaramı bul</button>'}<div id="g-alt">${alt}</div></div>`;
 };
 OA.bul = () => {
   const g = O.giris, n = g.n.trim().replace(/^0+/, ''); if (!/^\d+$/.test(n)) { haber('Okul numaranı yaz'); return 'yok'; }
-  g.bek = true; g.r = null; V.bul(g.s, n).then(r => g.r = r, () => g.r = { hata: true }).finally(() => { g.bek = false; ciz(true); }); return 'kal';
+  const s = g.s, y = g.n, ayni = () => g.s === s && g.n === y; g.bek = true; g.r = null;
+  const sure = setTimeout(() => { if (g.bek && ayni()) { g.bek = false; g.r = { hata: true }; ciz(true); } }, 15000);
+  V.bul(s, n).then(r => { if (ayni()) g.r = r; }, () => { if (ayni()) g.r = { hata: true }; }).finally(() => { clearTimeout(sure); if (ayni()) g.bek = false; document.activeElement?.blur(); ciz(true); $('g-alt')?.scrollIntoView({ block: 'end' }); }); return 'kal';
 };
-OA.bagla = () => { const g = O.giris; g.bek = true; V.bagla(g.r.o).then(() => { O.ekran = 'ana'; haber('Hoş geldin! Bu telefon artık sana ait.'); g.r = null; }, () => { g.r = { dolu: true }; }).finally(() => { g.bek = false; ciz(); }); return 'kal'; };
-OE.baslamadi = () => { const o = V.ben(); return bekle('Hoş geldin ' + esc(o.ad), `${o.sinif} · ${o.no}`, '<div class="k yes"><h2>İlk içerik 4 Ocak Pazartesi açılacak</h2><p>Küçük ağacın seni bekliyor.</p></div>'); };
+OA.bagla = () => { const g = O.giris; if (!navigator.onLine) { haber('İnternet yok, bağlanınca yeniden dene'); return 'yok'; } if (g.bag) return 'yok'; g.bek = g.bag = true; const sure = setTimeout(() => { if (g.bag) haber('İnternet yavaş, bekleniyor…'); }, 8000);
+  V.bagla(g.r.o).then(() => { O.ekran = 'ana'; haber('Hoş geldin! Bu telefon artık sana ait.'); g.r = null; }, e => { g.r = e.code === 'permission-denied' ? { dolu: true } : { hata: true }; }).finally(() => { clearTimeout(sure); g.bek = g.bag = false; ciz(); }); return 'kal'; };
+OE.baslamadi = () => { const o = V.ben(); return bekle('Hoş geldin ' + esc(o.ad), `${o.sinif} · ${o.no}`, `<div class="k yes"><h2>${Date.now() < gunBasi('2027-01-04') ? 'İlk içerik 4 Ocak Pazartesi açılacak' : 'İçerikler yakında açılacak'}</h2><p>Küçük ağacın seni bekliyor.</p></div>`); };
 
 // Öğretmen
 const HG = { e: '', s: '', y: '', bek: false };
@@ -59,7 +62,7 @@ HE.ogrenciler = () => {
   const v = ROSTER.filter(o => o.sinif === L.s), y = L.l;
   return ogrUst('Öğrenciler', `${ROSTER.length} öğrenci kayıtlı`) + `<div class="ic"><label>Sınıf<select id="l-s" ${L.bek ? "disabled" : ""}>${SINIFLAR.map(s => `<option value="${s}" ${s === L.s ? 'selected' : ''}>${s} (${ROSTER.filter(o => o.sinif === s).length})</option>`).join('')}</select></label>
   ${y ? `<div class="k sari"><h2>${L.s}: ${y.length} öğrenci</h2><p>Numaraları ve baş harfleri kontrol edin.</p>${y.cift.length ? `<p class="yok"><b>Birden çok yazılan numara: ${y.cift.join(', ')}</b></p>` : ''}<div class="cip">${y.map(o => `<span style="background:#fff;padding:6px 10px;border-radius:10px">${o.no} · ${o.ad}</span>`).join('')}</div><button class="b h" data-h="lkaydet">${L.bek ? 'Kaydediliyor…' : 'Doğru, kaydet'}</button><button class="b bos" data-h="lduzelt">Düzelt</button></div>`
-  : `<label>Listeyi yapıştırın<textarea id="l-m" rows="6" placeholder="123 Ahmet Yılmaz&#10;124 Ayşe Demir">${esc(L.m)}</textarea></label><p class="kuc">Her satırda numara ve ad olsun. Tam adlar bu telefondan çıkmaz, yalnızca baş harfler kaydedilir.</p><button class="b h" data-h="loku">Listeyi kontrol et</button>`}
+  : `<label>Listeyi yapıştırın<textarea id="l-m" rows="6" placeholder="123 Ahmet Yılmaz&#10;124 Ayşe Demir">${esc(L.m)}</textarea></label><p class="kuc">Her satırda numara ve ad olsun. Öğrenci ancak siz kaydedince girebilir. Tam adlar bu telefondan çıkmaz, yalnızca baş harfler kaydedilir.</p><button class="b h" data-h="loku">Devam et (sonra kaydet)</button>`}
   <h2>${L.s} kayıtlı: ${v.length}</h2><div>${v.map(o => `<div class="sat"><span><b>${o.no} · ${esc(o.ad)}</b><small>${V.bagli(o.id) ? 'Telefonu bağlı' : 'Telefon bağlamadı'}</small></span><span class="ikili">${V.bagli(o.id) ? `<button class="b bos" data-h="lsifir" data-v="${o.id}">${L.sif === o.id ? 'Emin misiniz?' : 'Sıfırla'}</button>` : ''}<button class="b bos" data-h="lcikar" data-v="${o.id}">${L.cik === o.id ? 'Emin misiniz?' : 'Çıkar'}</button></span></div>`).join('') || '<p>Bu sınıfta kayıtlı öğrenci yok.</p>'}</div><p class="kuc"><b>Sıfırla:</b> öğrenci yeni telefonundan girebilir, yaptıkları silinmez. <b>Çıkar:</b> öğrenci yaptıklarıyla birlikte silinir.</p><button class="b bos" data-h="cik">Çıkış yap</button></div>`;
 };
 HA.loku = () => { L.m = $('l-m').value; const l = coz(L.m, L.s); if (!l.length) { haber('Numara ve ad bulunamadı'); return 'yok'; } L.l = l; };
@@ -68,6 +71,6 @@ HA.lkaydet = () => { if (L.bek) return 'yok'; if (!navigator.onLine) { haber('İ
 HA.lcikar = v => { if (L.cik !== v) { L.cik = v; L.sif = null; return 'kal'; } L.cik = null; V.cikar(v).then(() => haber('Çıkarıldı'), () => haber('Çıkarılamadı')); return 'kal'; };
 // İçerik açılmadan rapor boş yüzdelerle görünmesin
 const raporTam = HE.rapor;
-HE.rapor = () => ICERIK.length ? raporTam() : ogrUst('Ocak raporu', 'Henüz içerik açılmadı') + `<div class="ic"><div class="k yes"><h2>Rapor 4 Ocakta başlayacak</h2><p>İlk içerik açılınca sınıf sınıf tamamlama oranları burada görünür. ${ROSTER.length} öğrenci kayıtlı.</p></div></div>`;
+HE.rapor = () => ICERIK.length ? raporTam() : ogrUst('Ocak raporu', 'Henüz içerik açılmadı') + `<div class="ic"><div class="k yes"><h2>Rapor 4 Ocak’ta başlayacak</h2><p>İlk içerik açılınca sınıf sınıf tamamlama oranları burada görünür. ${ROSTER.length} öğrenci kayıtlı.</p></div></div>`;
 HA.yenile = OA.yenile;
 HA.lsifir = v => { if (L.sif !== v) { L.sif = v; L.cik = null; return 'kal'; } L.sif = null; V.sifirla(v); haber('Telefon sıfırlandı'); return 'kal'; };

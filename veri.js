@@ -11,7 +11,7 @@ const V = (() => {
   if (window.YEREL) { F.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8085); }
   const yer = (k, id) => F.doc(db, k, id), ST = F.serverTimestamp;
   const ls = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
-  let uid = null, ben = null, hazir = false, hata = '', ilk = false, dur = [], il = {}, tel = {}, ist = {}, degisti = () => {};
+  let bekler = false, uid = null, ben = null, hazir = false, hata = '', ilk = false, dur = [], il = {}, tel = {}, ist = {}, degisti = () => {};
   const ogrNesne = (id, ad) => { const p = id.split('-'); return { id, sinif: p[0] + '-' + p[1], no: p[2], ad }; };
   const hafta = c => HAFTALAR.find(w => w.id === c.hafta);
   const birak = () => { dur.forEach(f => f()); dur = []; };
@@ -24,7 +24,7 @@ const V = (() => {
   const tahmin = { serverTimestamps: 'estimate' };
   const izle = () => {
     birak();
-    dur.push(F.onSnapshot(yer('ilerleme', ben.id), s => { il = { [ben.id]: s.data(tahmin)?.y || {} }; degisti(); }, () => kimim(true)));
+    dur.push(F.onSnapshot(yer('ilerleme', ben.id), { includeMetadataChanges: true }, s => { bekler = s.metadata.hasPendingWrites; il = { [ben.id]: s.data(tahmin)?.y || {} }; degisti(); }, () => kimim(true)));
     dur.push(F.onSnapshot(yer('cihaz', uid), { includeMetadataChanges: true }, s => { if (!s.exists() && !s.metadata.fromCache) kimim(true); }, () => {}));
     dur.push(F.onSnapshot(yer('istek', ben.id), s => { ist = { [ben.id]: s.data()?.e || [] }; degisti(); }, () => {}));
   };
@@ -76,9 +76,10 @@ const V = (() => {
       if (il[oid]?.[cid]) return;
       (il[oid] ??= {})[cid] = { p: k.puan };
       const y = { t: ST() }; if (k.puan !== undefined) y.p = k.puan;
-      F.setDoc(d, { y: { [cid]: y }, son: cid }, { merge: true }).catch(sorun);
+      F.setDoc(d, { y: { [cid]: y }, son: cid }, { merge: true }).catch(e => e.code === 'permission-denied' ? kimim(true) : sorun());
     },
     ben: () => ben,
+    bekliyor: () => bekler && !navigator.onLine,
     bul: async (s, n) => {
       const id = s + '-' + n, o = await F.getDocFromServer(yer('ogrenci', id));
       if (!o.exists()) return { yok: true };

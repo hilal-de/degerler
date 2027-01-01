@@ -27,10 +27,10 @@ $('app').addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'h-c') { H.c = t.value; ciz(true); }
   if (t.id === 'p-hafta') { O.id = t.value; ciz(); }
-  if (t.id === 'g-sinif') { O.giris.s = t.value; O.giris.r = null; ciz(true); }
+  if (t.id === 'g-sinif') { O.giris.s = t.value; O.giris.r = null; O.giris.bek = false; ciz(true); }
   if (t.id === 'l-s') { L.s = t.value; L.l = null; ciz(true); }
 });
-$('app').addEventListener('input', e => { if (e.target.id === 'l-m') L.m = e.target.value; if (e.target.id === 'h-e') HG.e = e.target.value; if (e.target.id === 'h-s') HG.s = e.target.value; if (e.target.id === 'g-no') { O.giris.n = e.target.value; if (O.giris.r) { const p = e.target.selectionStart; O.giris.r = null; ciz(true); $('g-no').focus(); $('g-no').setSelectionRange(p, p); } } });
+$('app').addEventListener('input', e => { if (e.target.id === 'l-m') L.m = e.target.value; if (e.target.id === 'h-e') HG.e = e.target.value; if (e.target.id === 'h-s') HG.s = e.target.value; if (e.target.id === 'g-no') { O.giris.n = e.target.value; if (O.giris.r || O.giris.bek) { const p = e.target.selectionStart; O.giris.r = null; O.giris.bek = false; ciz(true); $('g-no').focus(); $('g-no').setSelectionRange(p, p); } } });
 $('app').addEventListener('submit', e => {
   e.preventDefault(); if (HG.bek) return;
   const s = $('h-s').value; HG.e = $('h-e').value; HG.bek = true; HG.y = ''; ciz(true);
@@ -46,9 +46,12 @@ const birakti = () => { basili = false; if (bekleyen) tazele(); };
 addEventListener('pointerdown', () => { basili = true; }, true);
 ['pointerup', 'pointercancel', 'focusout'].forEach(o => addEventListener(o, birakti, true));
 if (HOCA) sonGiris = Date.now() - 7 * 864e5;
-V.basla(tazele, HOCA ? girisAl : null);
+// Kurulum tarifi gösterilirken hesap açılmaz
+if (HOCA || KURULU || window.YEREL) V.basla(tazele, HOCA ? girisAl : null);
 // Uygulama arkada açık kalıp ertesi gün dönülürse yeni içerik için yenilenir
 const acilis = Date.now();
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (Date.now() - acilis > 36e5 && !yaziyor() && !(HOCA && (L.m || L.l || L.bek))) location.reload(); else if (HOCA && V.durum().uid) girisAl(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; const gun = new Date().toDateString() !== new Date(acilis).toDateString(), ana = HOCA || ['ana', 'orman', 'icerik'].includes(O.ekran); if ((gun || (ana && Date.now() - acilis > 36e5)) && !yaziyor() && !(O.test && !O.test.bitti) && !(HOCA && (L.m || L.l || L.bek))) location.reload(); else if (HOCA && V.durum().uid) girisAl(); });
 if ('serviceWorker' in navigator && !window.YEREL) navigator.serviceWorker.register('sw.js');
 ciz();
+// Sıradaki ağaç resimleri internet varken indirilir
+if (!HOCA) setTimeout(() => { if (!V.ben()) return; const n = AGACLI.filter(c => bit(c)).length; for (let i = n; i <= Math.min(12, n + 4); i++) for (const h of [agacResim(agacNo(i, TOPLAM), ''), ormanResim(i)]) { const m = h.match(/resim[^"]+/); if (m) new Image().src = m[0]; } }, 4000);
