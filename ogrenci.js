@@ -3,7 +3,7 @@ const OK_AD = { metin: 'Okudum', pano: 'İnceledim', soru: 'Buldum', gorev: 'Yap
 const O = { ekran: 'ana', id: null, sec: null, test: null, giris: { s: '9-A', n: '' }, uyari: '' };
 // Haftanın iki işi: metin + gizli soru (metin olmayan haftada test + gizli soru). İkisi bitince öğretmene "yaptı" düşer.
 const ikiIs = h => { const l = ICERIK.filter(c => c.hafta === h), q = l.find(c => c.tur === 'soru'), m = l.find(c => c.tur === 'metin') || l.find(c => c.tur === 'test'); return q && m ? [m, q] : []; };
-const ikiAl = (o, h) => { const k = ikiIs(h).map(c => V.al(o, c)); return k.length && k.every(Boolean) ? { t: Math.max(...k.map(x => x.t)), gec: k.some(x => x.gec), elle: k.every(x => x.elle) } : null; };
+const ikiAl = (o, h) => { const k = ikiIs(h).map(c => V.al(o, c)); return k.length && k.every(Boolean) ? { t: Math.max(...k.map(x => x.t)), gec: k.some(x => x.gec), elle: k.some(x => x.elle) } : null; };
 // Duyuruyu görmek ağaç kazandırmaz; ağaç sayısı yalnızca bunlardan gelir
 const AGACLI = ICERIK.filter(c => c.tur !== 'duyuru');
 const acikIcerik = () => ICERIK.filter(V.acik);

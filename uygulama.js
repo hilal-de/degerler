@@ -28,20 +28,27 @@ $('app').addEventListener('change', e => {
   if (t.id === 'h-c') { H.c = t.value; ciz(true); }
   if (t.id === 'p-hafta') { O.id = t.value; ciz(); }
   if (t.id === 'g-sinif') { O.giris.s = t.value; O.giris.r = null; ciz(true); }
-  if (t.id === 'l-s') { L.m = $('l-m')?.value || ''; L.s = t.value; L.l = null; ciz(true); }
+  if (t.id === 'l-s') { L.s = t.value; L.l = null; ciz(true); }
 });
-$('app').addEventListener('input', e => { if (e.target.id === 'g-no') { O.giris.n = e.target.value; if (O.giris.r) { const p = e.target.selectionStart; O.giris.r = null; ciz(true); $('g-no').focus(); $('g-no').setSelectionRange(p, p); } } });
+$('app').addEventListener('input', e => { if (e.target.id === 'l-m') L.m = e.target.value; if (e.target.id === 'h-e') HG.e = e.target.value; if (e.target.id === 'h-s') HG.s = e.target.value; if (e.target.id === 'g-no') { O.giris.n = e.target.value; if (O.giris.r) { const p = e.target.selectionStart; O.giris.r = null; ciz(true); $('g-no').focus(); $('g-no').setSelectionRange(p, p); } } });
 $('app').addEventListener('submit', e => {
   e.preventDefault(); if (HG.bek) return;
   const s = $('h-s').value; HG.e = $('h-e').value; HG.bek = true; HG.y = ''; ciz(true);
-  V.hocaGir(HG.e, s).catch(x => { HG.y = x.code === 'auth/network-request-failed' ? 'İnternet bağlantısını kontrol edin.' : x.code === 'auth/too-many-requests' ? 'Çok fazla deneme yapıldı, biraz bekleyin.' : 'E-posta ya da şifre yanlış.'; }).finally(() => { HG.bek = false; ciz(true); });
+  V.hocaGir(HG.e, s).catch(x => { HG.y = x.code === 'auth/network-request-failed' ? 'İnternet bağlantısını kontrol edin.' : x.code === 'auth/too-many-requests' ? 'Çok fazla deneme yapıldı, biraz bekleyin.' : 'E-posta ya da şifre yanlış.'; }).finally(() => { HG.bek = false; HG.s = ''; ciz(true); });
 });
 // Yazı yazılırken gelen veri ekranı yenilemesin
 const yaziyor = () => /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
-if (HOCA) sonGiris = V.giris();
-V.basla(() => { if (yaziyor() && ekranBul() === son) return; ciz(true); });
+const girisAl = () => V.giris().then(t => { sonGiris = t; tazele(); }, () => {});
+// Gelen veriler toplanıp çizilir; parmak ekrandayken ya da yazarken beklenir
+let basili = false, bekleyen = false, tz;
+const tazele = () => { clearTimeout(tz); tz = setTimeout(() => { if (ekranBul() === son && (basili || yaziyor())) { bekleyen = true; return; } bekleyen = false; ciz(true); }, 150); };
+const birakti = () => { basili = false; if (bekleyen) tazele(); };
+addEventListener('pointerdown', () => { basili = true; }, true);
+['pointerup', 'pointercancel', 'focusout'].forEach(o => addEventListener(o, birakti, true));
+if (HOCA) sonGiris = Date.now() - 7 * 864e5;
+V.basla(tazele, HOCA ? girisAl : null);
 // Uygulama arkada açık kalıp ertesi gün dönülürse yeni içerik için yenilenir
 const acilis = Date.now();
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (Date.now() - acilis > 36e5 && !yaziyor()) location.reload(); else if (HOCA) { sonGiris = V.giris(); ciz(true); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (Date.now() - acilis > 36e5 && !yaziyor() && !(HOCA && (L.m || L.l || L.bek))) location.reload(); else if (HOCA && V.durum().uid) girisAl(); });
 if ('serviceWorker' in navigator && !window.YEREL) navigator.serviceWorker.register('sw.js');
 ciz();

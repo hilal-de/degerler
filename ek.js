@@ -28,35 +28,46 @@ OA.bagla = () => { const g = O.giris; g.bek = true; V.bagla(g.r.o).then(() => { 
 OE.baslamadi = () => { const o = V.ben(); return bekle('Hoş geldin ' + esc(o.ad), `${o.sinif} · ${o.no}`, '<div class="k yes"><h2>İlk içerik 4 Ocak Pazartesi açılacak</h2><p>Küçük ağacın seni bekliyor.</p></div>'); };
 
 // Öğretmen
-const HG = { e: '', y: '', bek: false };
-HE.hocagiris = () => `<div class="yer">${agacResim(12, '')}</div><div class="ic"><h1>Öğretmen girişi</h1><form id="h-giris" style="display:grid;gap:14px"><label>E-posta<input id="h-e" type="email" autocomplete="username" value="${esc(HG.e)}"></label><label>Şifre<input id="h-s" type="password" autocomplete="current-password"></label>${HG.y ? `<p class="yok"><b>${HG.y}</b></p>` : ''}<button class="b h">${HG.bek ? 'Giriliyor…' : 'Giriş yap'}</button></form><button class="b bos" data-h="unuttum">Şifremi unuttum</button></div>`;
+const HG = { e: '', s: '', y: '', bek: false };
+HE.hocagiris = () => `<div class="yer">${agacResim(12, '')}</div><div class="ic"><h1>Öğretmen girişi</h1><form id="h-giris" style="display:grid;gap:14px"><label>E-posta<input id="h-e" type="email" autocomplete="username" value="${esc(HG.e)}"></label><label>Şifre<input id="h-s" type="password" autocomplete="current-password" value="${esc(HG.s)}"></label>${HG.y ? `<p class="yok"><b>${HG.y}</b></p>` : ''}<button class="b h">${HG.bek ? 'Giriliyor…' : 'Giriş yap'}</button></form><button class="b bos" data-h="unuttum">Şifremi unuttum</button></div>`;
 HA.unuttum = () => { const e = $('h-e').value; if (!e) { haber('Önce e-postanızı yazın'); return 'yok'; } HG.e = e; V.sifreUnuttum(e).then(() => haber('Şifre yenileme e-postası gönderildi'), () => haber('Gönderilemedi')); return 'yok'; };
 HE.yukleniyor = () => bekle('Öğretmen ekranı', 'Açılıyor…');
-HE.izinyok = () => bekle('Bilgiler açılamadı', 'Bu hesap öğretmen hesabı değil ya da güvenlik kuralları henüz yayımlanmadı.', '<button class="b bos" data-h="cik">Çıkış yap</button>');
+HE.izinyok = () => V.durum().hata !== 'permission-denied' ? bekle('Bilgiler şu an alınamadı', 'Birazdan yeniden deneyin.', '<button class="b" data-h="yenile">Yeniden dene</button>') : bekle('Bilgiler açılamadı', 'Bu hesap öğretmen hesabı değil ya da güvenlik kuralları henüz yayımlanmadı.', '<button class="b bos" data-h="cik">Çıkış yap</button>');
 HE.baslamadi = () => ogrUst('Sınıflar', 'Henüz içerik açılmadı') + `<div class="ic"><div class="k yes"><h2>${ROSTER.length} öğrenci kayıtlı</h2><p>İçerikler açılınca sınıflar burada görünür.</p></div>${SINIFLAR.map(s => { const l = ROSTER.filter(o => o.sinif === s); return `<div class="sat"><span><b>${s}</b><small>${l.length} öğrenci</small></span><span class="ok">${l.filter(o => V.bagli(o.id)).length} telefon bağlı</span></div>`; }).join('')}</div>`;
-HA.cik = () => { V.hocaCik(); return 'yok'; };
+HA.cik = () => { L.m = ''; L.l = null; V.hocaCik(); return 'yok'; };
 const L = { s: '9-A', m: '', l: null, cik: null, bek: false };
 // "1  123  AHMET CAN YILMAZ  Erkek" → 123, A.C.Y. — tam ad telefonda kalır, veritabanına yalnızca baş harfler gider
 const coz = (m, s) => {
-  const g = new Map();
-  for (const r of m.split('\n')) {
-    const n = (r.match(/(?<!\d)\d{1,6}(?!\d)/g) || []).map(Number).filter(Boolean), no = n[1] || n[0];
-    const k = r.replace(/\b(erkek|kız|kiz)(?![\p{L}])/giu, ' ').split(/[^\p{L}]+/u).filter(x => x && !/^(ERKEK|KIZ|Kız)$/u.test(x));
-    if (no && k.length) g.set(no, { id: `${s}-${no}`, no: String(no), ad: k.slice(0, 4).map(x => x[0].toLocaleUpperCase('tr') + '.').join('') });
+  const g = new Map(), cift = new Set(); let bekle = 0;
+  for (const r0 of m.normalize('NFC').split('\n')) {
+    const r = r0.trim(), yil = /sınıf|şube|sayısı|öğretim|eğitim|toplam|listesi/i.test(r.toLocaleLowerCase('tr'));
+    if (!r || yil) { if (yil) bekle = 0; continue; }
+    const ilk = r.search(/\p{L}/u), sayi = x => (x.match(/(?<![\d./-])\d{1,6}(?![\d./]|-\d)/g) || []).map(Number).filter(Boolean);
+    const on = sayi(ilk < 0 ? r : r.slice(0, ilk));
+    if (ilk < 0) { if (on.length) bekle = on[1] || on[0]; continue; }
+    const son = r.slice(ilk).match(/^[^\d]+(\d{1,6})$/);
+    const no = on[1] || on[0] || (son ? +son[1] : 0) || bekle; bekle = 0;
+    let k = r.slice(ilk).split(/\d/)[0].split(/[^\p{L}]+/u).filter(Boolean);
+    if (k.length > 2 && /^(erkek|kız|kiz|e|k)$/.test(k.at(-1).toLocaleLowerCase('tr'))) k.pop();
+    if (!no || !k.length || /^(no|ad|adı|sıra|s|öğrenci|okul|numara)$/.test(k[0].toLocaleLowerCase('tr')) && !on.length) continue;
+    if (g.has(no)) cift.add(no);
+    g.set(no, { id: `${s}-${no}`, no: String(no), ad: k.slice(0, 4).map(x => x[0].toLocaleUpperCase('tr') + '.').join('') });
   }
-  return [...g.values()].sort((a, b) => a.no - b.no);
+  const l = [...g.values()].sort((a, b) => a.no - b.no); l.cift = [...cift]; return l;
 };
 HE.ogrenciler = () => {
   const v = ROSTER.filter(o => o.sinif === L.s), y = L.l;
-  return ogrUst('Öğrenciler', `${ROSTER.length} öğrenci kayıtlı`) + `<div class="ic"><label>Sınıf<select id="l-s">${SINIFLAR.map(s => `<option value="${s}" ${s === L.s ? 'selected' : ''}>${s} (${ROSTER.filter(o => o.sinif === s).length})</option>`).join('')}</select></label>
-  ${y ? `<div class="k sari"><h2>${L.s}: ${y.length} öğrenci</h2><p>Numaraları ve baş harfleri kontrol edin.</p><div class="cip">${y.map(o => `<span style="background:#fff;padding:6px 10px;border-radius:10px">${o.no} · ${o.ad}</span>`).join('')}</div><button class="b h" data-h="lkaydet">${L.bek ? 'Kaydediliyor…' : 'Doğru, kaydet'}</button><button class="b bos" data-h="lduzelt">Düzelt</button></div>`
+  return ogrUst('Öğrenciler', `${ROSTER.length} öğrenci kayıtlı`) + `<div class="ic"><label>Sınıf<select id="l-s" ${L.bek ? "disabled" : ""}>${SINIFLAR.map(s => `<option value="${s}" ${s === L.s ? 'selected' : ''}>${s} (${ROSTER.filter(o => o.sinif === s).length})</option>`).join('')}</select></label>
+  ${y ? `<div class="k sari"><h2>${L.s}: ${y.length} öğrenci</h2><p>Numaraları ve baş harfleri kontrol edin.</p>${y.cift.length ? `<p class="yok"><b>Birden çok yazılan numara: ${y.cift.join(', ')}</b></p>` : ''}<div class="cip">${y.map(o => `<span style="background:#fff;padding:6px 10px;border-radius:10px">${o.no} · ${o.ad}</span>`).join('')}</div><button class="b h" data-h="lkaydet">${L.bek ? 'Kaydediliyor…' : 'Doğru, kaydet'}</button><button class="b bos" data-h="lduzelt">Düzelt</button></div>`
   : `<label>Listeyi yapıştırın<textarea id="l-m" rows="6" placeholder="123 Ahmet Yılmaz&#10;124 Ayşe Demir">${esc(L.m)}</textarea></label><p class="kuc">Her satırda numara ve ad olsun. Tam adlar bu telefondan çıkmaz, yalnızca baş harfler kaydedilir.</p><button class="b h" data-h="loku">Listeyi kontrol et</button>`}
-  <h2>${L.s} kayıtlı: ${v.length}</h2><div>${v.map(o => `<div class="sat"><span><b>${o.no} · ${esc(o.ad)}</b><small>${V.bagli(o.id) ? 'Telefonu bağlı' : 'Telefon bağlamadı'}</small></span><button class="b bos" style="width:auto" data-h="lcikar" data-v="${o.id}">${L.cik === o.id ? 'Emin misiniz?' : 'Çıkar'}</button></div>`).join('') || '<p>Bu sınıfta kayıtlı öğrenci yok.</p>'}</div><p class="kuc">Çıkarılan öğrencinin yaptıkları da silinir.</p><button class="b bos" data-h="cik">Çıkış yap</button></div>`;
+  <h2>${L.s} kayıtlı: ${v.length}</h2><div>${v.map(o => `<div class="sat"><span><b>${o.no} · ${esc(o.ad)}</b><small>${V.bagli(o.id) ? 'Telefonu bağlı' : 'Telefon bağlamadı'}</small></span><span class="ikili">${V.bagli(o.id) ? `<button class="b bos" data-h="lsifir" data-v="${o.id}">${L.sif === o.id ? 'Emin misiniz?' : 'Sıfırla'}</button>` : ''}<button class="b bos" data-h="lcikar" data-v="${o.id}">${L.cik === o.id ? 'Emin misiniz?' : 'Çıkar'}</button></span></div>`).join('') || '<p>Bu sınıfta kayıtlı öğrenci yok.</p>'}</div><p class="kuc"><b>Sıfırla:</b> öğrenci yeni telefonundan girebilir, yaptıkları silinmez. <b>Çıkar:</b> öğrenci yaptıklarıyla birlikte silinir.</p><button class="b bos" data-h="cik">Çıkış yap</button></div>`;
 };
 HA.loku = () => { L.m = $('l-m').value; const l = coz(L.m, L.s); if (!l.length) { haber('Numara ve ad bulunamadı'); return 'yok'; } L.l = l; };
-HA.lduzelt = () => { L.l = null; };
-HA.lkaydet = () => { if (L.bek) return 'yok'; L.bek = true; const n = L.l.length; V.listeYaz(L.l).then(() => { L.l = null; L.m = ''; haber(n + ' öğrenci kaydedildi'); }, () => haber('Kaydedilemedi')).finally(() => { L.bek = false; ciz(); }); return 'kal'; };
-HA.lcikar = v => { if (L.cik !== v) { L.cik = v; return 'kal'; } L.cik = null; V.cikar(v).then(() => haber('Çıkarıldı'), () => haber('Çıkarılamadı')); return 'kal'; };
+HA.lduzelt = () => { if (L.bek) return 'yok'; L.l = null; };
+HA.lkaydet = () => { if (L.bek) return 'yok'; if (!navigator.onLine) { haber('İnternet yok, bağlanınca kaydedin'); return 'yok'; } L.bek = true; const n = L.l.length; V.listeYaz(L.l).then(() => { L.l = null; L.m = ''; haber(n + ' öğrenci kaydedildi'); }, () => haber('Kaydedilemedi')).finally(() => { L.bek = false; ciz(); }); return 'kal'; };
+HA.lcikar = v => { if (L.cik !== v) { L.cik = v; L.sif = null; return 'kal'; } L.cik = null; V.cikar(v).then(() => haber('Çıkarıldı'), () => haber('Çıkarılamadı')); return 'kal'; };
 // İçerik açılmadan rapor boş yüzdelerle görünmesin
 const raporTam = HE.rapor;
 HE.rapor = () => ICERIK.length ? raporTam() : ogrUst('Ocak raporu', 'Henüz içerik açılmadı') + `<div class="ic"><div class="k yes"><h2>Rapor 4 Ocakta başlayacak</h2><p>İlk içerik açılınca sınıf sınıf tamamlama oranları burada görünür. ${ROSTER.length} öğrenci kayıtlı.</p></div></div>`;
+HA.yenile = OA.yenile;
+HA.lsifir = v => { if (L.sif !== v) { L.sif = v; L.cik = null; return 'kal'; } L.sif = null; V.sifirla(v); haber('Telefon sıfırlandı'); return 'kal'; };

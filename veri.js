@@ -6,7 +6,7 @@ const gunBasi = s => new Date(s + 'T00:00:00').getTime();
 // Günü gelmemiş içerik hiç görünmez
 for (let i = ICERIK.length; i--;) if (gunBasi(HAFTALAR.find(w => w.id === ICERIK[i].hafta).bas) > Date.now() && !window.ONIZLEME) ICERIK.splice(i, 1);
 const V = (() => {
-  const F = FB, app = F.initializeApp(FIREBASE), auth = F.getAuth(app);
+  const F = FB, app = F.initializeApp(FIREBASE, HOCA ? 'hoca' : undefined), auth = F.getAuth(app);
   const db = F.initializeFirestore(app, { localCache: F.persistentLocalCache() });
   if (window.YEREL) { F.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); F.connectFirestoreEmulator(db, '127.0.0.1', 8085); }
   const yer = (k, id) => F.doc(db, k, id), ST = F.serverTimestamp;
@@ -25,6 +25,7 @@ const V = (() => {
   const izle = () => {
     birak();
     dur.push(F.onSnapshot(yer('ilerleme', ben.id), s => { il = { [ben.id]: s.data(tahmin)?.y || {} }; degisti(); }, () => kimim(true)));
+    dur.push(F.onSnapshot(yer('cihaz', uid), { includeMetadataChanges: true }, s => { if (!s.exists() && !s.metadata.fromCache) kimim(true); }, () => {}));
     dur.push(F.onSnapshot(yer('istek', ben.id), s => { ist = { [ben.id]: s.data()?.e || [] }; degisti(); }, () => {}));
   };
   // Bu telefon kime bağlı? Öğretmen sıfırladıysa giriş ekranına döner.
@@ -48,11 +49,11 @@ const V = (() => {
   };
   return {
     canli: true, al, hafta, simdi: () => Date.now(), oku: () => {},
-    basla: f => {
+    basla: (f, girildi) => {
       degisti = f;
       F.onAuthStateChanged(auth, u => {
         uid = u?.uid || null; hata = '';
-        if (HOCA) { if (u && !u.isAnonymous) { hazir = false; hocaIzle(); } else { birak(); ROSTER.length = 0; il = {}; uid = null; hazir = true; } degisti(); }
+        if (HOCA) { if (u && !u.isAnonymous) { hazir = false; hocaIzle(); girildi?.(); } else { birak(); ROSTER.length = 0; il = {}; uid = null; hazir = true; } degisti(); }
         else if (u) kimim(); else F.signInAnonymously(auth).catch(() => { hata = 'baglanti'; hazir = true; degisti(); });
       });
     },
@@ -61,7 +62,10 @@ const V = (() => {
     hocaCik: () => F.signOut(auth),
     sifreUnuttum: e => F.sendPasswordResetEmail(auth, e.trim()),
     // Yarım saatten uzun aradan sonraki giriş "yeni giriş" sayılır
-    giris: () => { const n = Date.now(), g = ls('girisler') || { onceki: new Date().setHours(0, 0, 0, 0), son: n }; if (n - g.son > 18e5) g.onceki = g.son; g.son = n; ls('girisler', g); return g.onceki; },
+    giris: async () => {
+      const n = Date.now(), d = yer('hoca', 'giris'), s = await F.getDocFromServer(d), g = s.exists() ? s.data() : { onceki: n - 7 * 864e5, son: n };
+      if (n - g.son > 18e5) g.onceki = g.son; g.son = n; F.setDoc(d, g).catch(() => {}); return g.onceki;
+    },
     ogr: id => ROSTER.find(o => o.id === id),
     acik: c => ICERIK.some(x => x.hafta === c.hafta),
     buHafta: () => { const n = Date.now(), w = HAFTALAR.find(x => n >= gunBasi(x.bas) && n <= new Date(x.son + 'T23:59:59').getTime()); return w?.tatil ? w : HAFTALAR.filter(x => ICERIK.some(c => c.hafta === x.id)).at(-1) || HAFTALAR[0]; },
