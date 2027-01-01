@@ -5,7 +5,7 @@ const SEKME = HOCA ? [['sinif', 'Sınıflar', 'sinif'], ['etkinlik', 'Etkinlik',
 const UST = { metin: 'ana', test: 'ana', soru: 'pano', duyuru: 'pano', liste: 'sinif', ogr: 'sinif', yeni: 'sinif' };
 const ekranBul = () => {
   const d = V.durum();
-  if (HOCA) return !d.hazir ? 'yukleniyor' : !d.uid ? 'hocagiris' : d.hata ? 'izinyok' : !ICERIK.length && H.ekran !== 'ogrenciler' ? 'baslamadi' : H.ekran;
+  if (HOCA) return !d.hazir ? 'yukleniyor' : !d.uid ? 'hocagiris' : d.hata ? 'izinyok' : !ICERIK.length && !['ogrenciler', 'etkinlik', 'rapor'].includes(H.ekran) ? 'baslamadi' : H.ekran;
   if (!KURULU && !window.YEREL) return 'kur';
   return !d.hazir ? 'yukleniyor' : V.ben() ? (ICERIK.length ? O.ekran : 'baslamadi') : d.hata ? 'baglanti' : 'giris';
 };

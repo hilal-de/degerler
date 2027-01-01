@@ -57,3 +57,6 @@ HA.loku = () => { L.m = $('l-m').value; const l = coz(L.m, L.s); if (!l.length) 
 HA.lduzelt = () => { L.l = null; };
 HA.lkaydet = () => { if (L.bek) return 'yok'; L.bek = true; const n = L.l.length; V.listeYaz(L.l).then(() => { L.l = null; L.m = ''; haber(n + ' öğrenci kaydedildi'); }, () => haber('Kaydedilemedi')).finally(() => { L.bek = false; ciz(); }); return 'kal'; };
 HA.lcikar = v => { if (L.cik !== v) { L.cik = v; return 'kal'; } L.cik = null; V.cikar(v).then(() => haber('Çıkarıldı'), () => haber('Çıkarılamadı')); return 'kal'; };
+// İçerik açılmadan rapor boş yüzdelerle görünmesin
+const raporTam = HE.rapor;
+HE.rapor = () => ICERIK.length ? raporTam() : ogrUst('Ocak raporu', 'Henüz içerik açılmadı') + `<div class="ic"><div class="k yes"><h2>Rapor 4 Ocakta başlayacak</h2><p>İlk içerik açılınca sınıf sınıf tamamlama oranları burada görünür. ${ROSTER.length} öğrenci kayıtlı.</p></div></div>`;
