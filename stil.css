@@ -72,3 +72,6 @@ textarea{width:100%;min-height:200px;border:2px solid #8fb497;border-radius:12px
 .duyuru-kart{border:0;text-align:start;background:#f3dcc2;color:#3d220e}
 .ikili{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}.ikili .b{width:auto;padding:0 12px}
 @media(max-width:350px){nav span{font-size:10px}}
+.cs{display:flex;justify-content:space-between;gap:12px;font-weight:700;font-size:16px;margin-bottom:4px}.cs span:last-child{flex:none}.cs small{font-weight:600;color:var(--m)}
+.sutun{display:flex;gap:10px;align-items:end}.sutun div{flex:1;min-width:0;text-align:center}.sutun span{display:flex;align-items:end;height:130px;background:#eef7ec;border-radius:10px;overflow:hidden;margin:4px 0}.sutun i{display:block;width:100%;background:var(--g)}.sutun small{display:block;font-size:13px;line-height:1.3}
+details summary{min-height:44px;display:flex;align-items:center;font-weight:800;cursor:pointer;color:var(--g)}.tam{display:grid;gap:26px;padding-top:12px}

@@ -1,18 +1,20 @@
 const $ = i => document.getElementById(i);
 let zaman;
 function haber(x) { $('haber').textContent = x; clearTimeout(zaman); zaman = setTimeout(() => $('haber').textContent = '', 2600); }
-const SEKME = HOCA ? [['sinif', 'Sınıflar', 'sinif'], ['etkinlik', 'Etkinlik', 'takvim'], ['rapor', 'Rapor', 'rapor'], ['ogrenciler', 'Öğrenciler', 'gorev']] : [['ana', 'Ana sayfa', 'ev'], ['pano', 'Pano', 'pano'], ['gorev', 'Görevler', 'gorev'], ['orman', 'Ormanım', 'orman'], ['icerik', 'İçerikler', 'kitap']];
+const SEKME = HOCA ? [['sinif', 'Sınıflar', 'sinif'], ['etkinlik', 'Etkinlik', 'takvim'], ['icerik', 'İçerik', 'kitap'], ['rapor', 'Rapor', 'rapor'], ['ogrenciler', 'Öğrenciler', 'gorev']] : [['ana', 'Ana sayfa', 'ev'], ['pano', 'Pano', 'pano'], ['gorev', 'Görevler', 'gorev'], ['orman', 'Ormanım', 'orman'], ['icerik', 'İçerikler', 'kitap']];
 const UST = { metin: 'ana', test: 'ana', soru: 'pano', duyuru: 'pano', liste: 'sinif', ogr: 'sinif', yeni: 'sinif' };
 const ekranBul = () => {
   const d = V.durum();
-  if (HOCA) return !d.hazir ? 'yukleniyor' : !d.uid ? 'hocagiris' : d.hata ? 'izinyok' : !ICERIK.length && !['ogrenciler', 'etkinlik', 'rapor'].includes(H.ekran) ? 'baslamadi' : H.ekran;
+  if (HOCA) return !d.hazir ? 'yukleniyor' : !d.uid ? 'hocagiris' : d.hata ? 'izinyok' : !ICERIK.length && !['ogrenciler', 'etkinlik', 'rapor', 'icerik'].includes(H.ekran) ? 'baslamadi' : H.ekran;
   if (!KURULU && !window.YEREL) return 'kur';
   return !d.hazir ? 'yukleniyor' : V.ben() ? (ICERIK.length ? O.ekran : 'baslamadi') : d.hata ? 'baglanti' : 'giris';
 };
 let son = '';
 function ciz(kal) {
   const e = ekranBul(), y = $('ana').scrollTop, c = ICERIK.find(x => x.id === O.id);
+  const acik = kal && e === son ? [...document.querySelectorAll('#ana details')].map(d => d.open) : [];
   $('ana').innerHTML = HOCA ? HE[e]() : OE[e](c);
+  document.querySelectorAll('#ana details').forEach((d, i) => { d.open = !!acik[i]; });
   $('ana').scrollTop = kal && e === son ? y : 0; son = e;
   const gizle = ['kur', 'yukleniyor', 'giris', 'baglanti', 'hocagiris', 'izinyok'].includes(e) || (!HOCA && e === 'baslamadi');
   $('sekme').style.display = gizle ? 'none' : '';
@@ -26,8 +28,10 @@ $('app').addEventListener('click', e => {
 $('app').addEventListener('change', e => {
   const t = e.target;
   if (t.id === 'h-c') { H.c = t.value; ciz(true); }
+  if (t.id === 'r-ay') { RA.ay = t.value; ciz(); }
   if (t.id === 'p-hafta') { O.id = t.value; ciz(); }
   if (t.id === 'g-sinif') { O.giris.s = t.value; O.giris.r = null; O.giris.bek = false; ciz(true); }
+  if (t.id === 'k-h') { HI.h = t.value; ciz(); }
   if (t.id === 'l-s') { L.s = t.value; L.l = null; ciz(true); }
 });
 $('app').addEventListener('input', e => { if (e.target.id === 'l-m') L.m = e.target.value; if (e.target.id === 'h-e') HG.e = e.target.value; if (e.target.id === 'h-s') HG.s = e.target.value; if (e.target.id === 'g-no') { O.giris.n = e.target.value; if (O.giris.r || O.giris.bek) { const p = e.target.selectionStart; O.giris.r = null; O.giris.bek = false; ciz(true); $('g-no').focus(); $('g-no').setSelectionRange(p, p); } } });

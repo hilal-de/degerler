@@ -1,5 +1,5 @@
 // Her sürümün dosyaları birlikte saklanır; internet yoksa ya da yavaşsa son sürüm açılır
-const S = 'a5d6e3b0ab', K = 'degerler-' + S, KABUK = ["index.html","ogretmen.html","baglanti.js?v=a5d6e3b0ab","icerik.js?v=a5d6e3b0ab","firebase.js?v=a5d6e3b0ab","veri.js?v=a5d6e3b0ab","cizim.js?v=a5d6e3b0ab","ogrenci.js?v=a5d6e3b0ab","ogretmen.js?v=a5d6e3b0ab","ek.js?v=a5d6e3b0ab","uygulama.js?v=a5d6e3b0ab","stil.css?v=a5d6e3b0ab","resim/agac0-3.webp","resim/orman0-3.webp"];
+const S = '811a3b0408', K = 'degerler-' + S, KABUK = ["index.html","ogretmen.html","baglanti.js?v=811a3b0408","icerik.js?v=811a3b0408","firebase.js?v=811a3b0408","veri.js?v=811a3b0408","cizim.js?v=811a3b0408","ogrenci.js?v=811a3b0408","ogretmen.js?v=811a3b0408","ek.js?v=811a3b0408","uygulama.js?v=811a3b0408","stil.css?v=811a3b0408","resim/agac0-3.webp","resim/orman0-3.webp"];
 self.addEventListener('install', e => e.waitUntil(caches.open(K).then(c => c.addAll(KABUK.map(u => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(l => Promise.all(l.filter(k => k.startsWith('degerler-') && k !== K && k !== 'degerler-resim').map(k => caches.delete(k)))).then(() => self.clients.claim())));
 const sayfa = async r => {

@@ -71,7 +71,7 @@ HA.lkaydet = () => { if (L.bek) return 'yok'; if (!navigator.onLine) { haber('İ
 HA.lcikar = v => { if (L.cik !== v) { L.cik = v; L.sif = null; return 'kal'; } L.cik = null; V.cikar(v).then(() => haber('Çıkarıldı'), () => haber('Çıkarılamadı')); return 'kal'; };
 // İçerik açılmadan rapor boş yüzdelerle görünmesin
 const raporTam = HE.rapor;
-HE.rapor = () => ICERIK.length ? raporTam() : ogrUst('Ocak raporu', 'Henüz içerik açılmadı') + `<div class="ic"><div class="k yes"><h2>Rapor 4 Ocak’ta başlayacak</h2><p>İlk içerik açılınca sınıf sınıf tamamlama oranları burada görünür. ${ROSTER.length} öğrenci kayıtlı.</p></div></div>`;
+HE.rapor = () => ICERIK.length ? raporTam() : ogrUst('Rapor', 'Henüz içerik açılmadı') + `<div class="ic"><div class="k yes"><h2>Rapor ilk içerikle başlayacak</h2><p>İlk içerik açılınca sınıf sınıf tamamlama oranları burada görünür. ${ROSTER.length} öğrenci kayıtlı.</p></div></div>`;
 HA.yenile = OA.yenile;
 HA.lsifir = v => { if (L.sif !== v) { L.sif = v; L.cik = null; return 'kal'; } L.sif = null; V.sifirla(v); haber('Telefon sıfırlandı'); return 'kal'; };
 
@@ -90,3 +90,12 @@ OA.bildirim = () => {
   return 'kal';
 };
 OE.baslamadi = (f => () => f().replace(/<\/div>$/, bildirimKart() + '</div>'))(OE.baslamadi);
+
+// Öğretmen haftanın içeriğini okur; düğme yoktur, hiçbir şey işaretlenmez
+const HI = { h: null };
+HE.icerik = () => {
+  const ws = HAFTALAR.filter(w => ICERIK.some(c => c.hafta === w.id)), w = ws.find(x => x.id === HI.h) || ws.at(-1);
+  if (!w) return ogrUst('İçerik', 'Henüz içerik açılmadı') + '<div class="ic"><p>İçerik açılınca burada okuyabilirsiniz.</p></div>';
+  return `<div class="pano">${ogrUst('İçerik', `${w.ad} · ${w.deger}`)}<div class="ic">${ws.length > 1 ? `<label>Hangi hafta?<select id="k-h">${ws.map(x => `<option value="${x.id}" ${x === w ? 'selected' : ''}>${x.ad} · ${x.deger}</option>`).join('')}</select></label>` : ''}
+  ${haftaTam(w)}</div></div>`;
+};
